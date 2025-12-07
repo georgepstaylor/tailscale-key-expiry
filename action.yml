@@ -1,0 +1,54 @@
+name: "Tailscale Key Expiry Monitor"
+description: "Monitor Tailscale device key expiration and send alerts"
+
+branding:
+  icon: "alert-circle"
+  color: "blue"
+
+inputs:
+  api-key:
+    description: "Tailscale API key"
+    required: true
+  tailnet:
+    description: "Tailscale tailnet (optional)"
+    required: false
+    default: ""
+  mode:
+    description: "Output mode: text, json, or slack"
+    required: false
+    default: "text"
+  slack-webhook:
+    description: "Slack webhook URL (required for slack mode)"
+    required: false
+    default: ""
+  warning-days:
+    description: "Number of days before expiry to warn"
+    required: false
+    default: "7"
+  version:
+    description: "Version of tailscale-key-expiry to install"
+    required: false
+    default: "main"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: "1.21"
+
+    - name: Install tailscale-key-expiry
+      shell: bash
+      run: go install github.com/georgepstaylor/tailscale-key-expiry@${{ inputs.version }}
+
+    - name: Check Tailscale key expiry
+      shell: bash
+      env:
+        API_KEY: ${{ inputs.api-key }}
+        TAILNET: ${{ inputs.tailnet }}
+        SLACK_WEBHOOK: ${{ inputs.slack-webhook }}
+      run: |
+        tailscale-key-expiry \
+          --mode "${{ inputs.mode }}" \
+          --warning-days "${{ inputs.warning-days }}"
